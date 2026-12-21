@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pytest -q
+      - name: Dashboard data is reproducible
+        run: |
+          cd src && python -m weather_demand.report > /dev/null
+          python - <<'PY'
+          import json
+          m = json.load(open("../reports/metrics.json"))["scores"]["gradient_boosting_weather_calendar"]
+          assert m["r2"] > 0.8, m
+          print(m)
+          PY
