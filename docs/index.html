@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather → Riders | Demand Forecast Console</title>
+<meta name="description" content="How temperature, humidity and rain shape hourly bike-share demand, with a validated forecasting model and a what-if simulator. By Ahmed Aljabri.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="13" r="6" fill="var(--sun)"/><path d="M8 24h16a5 5 0 0 0-1-9.9A7 7 0 0 0 10 16a4 4 0 0 0-2 8z" fill="var(--cloud)"/></svg>
+    <div>
+      <strong data-i18n="title">Weather → Riders</strong>
+      <span data-i18n="subtitle">Hourly demand forecast console</span>
+    </div>
+  </div>
+  <button id="lang" class="lang" type="button" aria-label="Switch language">العربية</button>
+</header>
+
+<main id="app" aria-busy="true">
+  <p id="status" class="status" role="status" data-i18n="loading">Loading forecast data…</p>
+
+  <section class="intro" hidden>
+    <h1 data-i18n="h1">How much does the weather move bike-share demand?</h1>
+    <p data-i18n="lead">Two years of hourly rentals from Washington D.C.'s Capital Bikeshare, joined with weather readings. The model is trained on Jan 2011 – Aug 2012 and scored on the four months it never saw.</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="card sim" hidden aria-labelledby="sim-h">
+    <div class="card-head">
+      <h2 id="sim-h" data-i18n="simTitle">What-if simulator</h2>
+      <p data-i18n="simNote">Predictions from the trained model for a typical 2012 day. Wind is held at the median.</p>
+    </div>
+    <div class="sim-grid">
+      <form class="controls" id="controls" onsubmit="return false">
+        <fieldset>
+          <legend data-i18n="sky">Sky</legend>
+          <div class="seg" id="weather"></div>
+        </fieldset>
+        <fieldset>
+          <legend data-i18n="dayType">Day type</legend>
+          <div class="seg" id="daytype"></div>
+        </fieldset>
+        <label><span data-i18n="temp">Temperature</span> <output id="tempOut"></output>
+          <input type="range" id="temp" min="0" max="7" step="1" value="5"></label>
+        <label><span data-i18n="hum">Humidity</span> <output id="humOut"></output>
+          <input type="range" id="hum" min="0" max="4" step="1" value="2"></label>
+        <label><span data-i18n="hour">Hour</span> <output id="hourOut"></output>
+          <input type="range" id="hour" min="0" max="23" step="1" value="17"></label>
+      </form>
+      <div class="readout">
+        <div class="big"><span id="pred">–</span><small data-i18n="ridersHr">riders / hour</small></div>
+        <p class="delta" id="delta"></p>
+        <div class="chart" id="simChart"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="row" hidden>
+    <article class="card">
+      <h2 data-i18n="tempTitle">Temperature sets the ceiling</h2>
+      <p class="hint" data-i18n="tempHint">Average riders per hour by air temperature band (°C)</p>
+      <div class="chart" id="tempChart"></div>
+    </article>
+    <article class="card">
+      <h2 data-i18n="humTitle">Humid hours run quieter</h2>
+      <p class="hint" data-i18n="humHint">Average riders per hour by relative humidity (%)</p>
+      <div class="chart" id="humChart"></div>
+    </article>
+  </section>
+
+  <section class="row" hidden>
+    <article class="card">
+      <h2 data-i18n="rainTitle">Rain cuts the evening peak</h2>
+      <p class="hint" data-i18n="rainHint">Average riders by hour of day, per sky condition</p>
+      <div class="legend" id="rainLegend"></div>
+      <div class="chart" id="rainChart"></div>
+    </article>
+    <article class="card">
+      <h2 data-i18n="commuteTitle">Commuters vs leisure riders</h2>
+      <p class="hint" data-i18n="commuteHint">Working days peak at 8:00 and 17:00; weekends peak mid-afternoon</p>
+      <div class="legend" id="dayLegend"></div>
+      <div class="chart" id="dayChart"></div>
+    </article>
+  </section>
+
+  <section class="card" hidden aria-labelledby="val-h">
+    <div class="card-head">
+      <h2 id="val-h" data-i18n="valTitle">Validation on unseen months</h2>
+      <p data-i18n="valNote">Daily totals, Sep – Dec 2012. The model never saw these dates during training.</p>
+    </div>
+    <div class="legend" id="valLegend"></div>
+    <div class="chart wide" id="valChart"></div>
+  </section>
+
+  <section class="row" hidden>
+    <article class="card">
+      <h2 data-i18n="cmpTitle">Model comparison</h2>
+      <p class="hint" data-i18n="cmpHint">Hold-out error, lower MAE is better</p>
+      <table class="tbl" id="cmpTable"></table>
+      <p class="foot" id="cvNote"></p>
+    </article>
+    <article class="card">
+      <h2 data-i18n="impTitle">What the model relies on</h2>
+      <p class="hint" data-i18n="impHint">Permutation importance: extra error (riders/hour) when a feature is shuffled</p>
+      <div class="chart" id="impChart"></div>
+    </article>
+  </section>
+
+  <section class="card lesson" hidden>
+    <h2 data-i18n="lessonTitle">Where this started</h2>
+    <p data-i18n="lessonText">The original notebook fitted a linear regression on five hand-made rows (temperature, humidity, hour → users) and predicted 377 users for 28 °C, 55 % humidity at 18:00. That example is kept in the repository and covered by a test. This console extends the same idea to 17,379 real hours with proper time-based validation.</p>
+  </section>
+</main>
+
+<footer class="foot-bar">
+  <span><strong>Ahmed Aljabri</strong> · <span data-i18n="role">Data Analytics | Business Intelligence | Artificial Intelligence</span></span>
+  <span><a href="https://github.com/AAhmed339/Predict-Users-Based-on-Weather">GitHub</a> · <a href="https://aahmed339.github.io">Portfolio</a></span>
+  <span class="src" data-i18n="source">Data: UCI Bike Sharing Dataset (Fanaee-T &amp; Gama, 2013), CC BY 4.0</span>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
